@@ -11,6 +11,7 @@
     "addon",
     "artalk"
   ],
+  "type": "module",
   "main": "index.ts",
   "types": "index.d.ts",
   "files": [
@@ -22,18 +23,27 @@
     "index.d.ts"
   ],
   "peerDependencies": {
-    "valaxy": "^1.0.0-rc.0"
+    "valaxy": "^1.0.0"
   },
   "exports": {
     ".": {
       "types": "./index.d.ts",
       "default": "./index.ts"
     },
+    "./client": {
+      "types": "./client/index.ts",
+      "default": "./client/index.ts"
+    },
+    "./node": {
+      "types": "./node/index.ts",
+      "default": "./node/index.ts"
+    },
+    "./package.json": "./package.json",
     "./*": "./*"
   },
   "dependencies": {
-    "artalk": "^2.10.0",
-    "vue": "^3.5.35",
-    "vue-i18n": "^11.1.12"
+    "artalk": "^2.11.0",
+    "vue": "^3.5.48",
+    "vue-i18n": "^11.5.3"
   }
 }
