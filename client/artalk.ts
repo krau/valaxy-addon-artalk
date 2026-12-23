@@ -1,6 +1,7 @@
 import type { ComputedRef } from 'vue'
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useAppStore } from 'valaxy'
 import Artalk from 'artalk'
 import type { ArtalkOptions } from '../types'
 import { useAddonArtalk } from './options'
@@ -14,7 +15,7 @@ interface ArtalkEntry {
   refs: number
 }
 
-const instances = new Map<Element | string, ArtalkEntry>()
+const instances = new Map<Element, ArtalkEntry>()
 
 /**
  * 初始化 Artalk 评论
@@ -24,26 +25,47 @@ const instances = new Map<Element | string, ArtalkEntry>()
  */
 export function useArtalk(options: ComputedRef<ArtalkOptions | undefined>) {
   const { locale } = useI18n()
-  let mounted: { key: Element | string, entry: ArtalkEntry } | undefined
+  const appStore = useAppStore()
+  let mounted: { key: Element, entry: ArtalkEntry, isOwner: boolean } | undefined
 
   onMounted(() => {
     const opts = options.value
     const el = opts?.el ?? DEFAULT_EL
-    const key = typeof el === 'string' ? (document.querySelector(el) ?? el) : el
+    const targetEl = typeof el === 'string'
+      ? document.querySelector<HTMLElement>(el)
+      : el
 
-    const existing = instances.get(key)
+    if (!targetEl)
+      return
+
+    const existing = instances.get(targetEl)
     if (existing) {
       existing.refs += 1
-      mounted = { key, entry: existing }
+      mounted = { key: targetEl, entry: existing, isOwner: false }
       return
     }
 
     const entry: ArtalkEntry = {
-      artalk: Artalk.init({ locale: locale.value, ...opts, el }),
+      artalk: Artalk.init({
+        ...opts,
+        el: targetEl,
+        locale: opts?.locale ?? locale.value,
+        darkMode: opts?.darkMode ?? appStore.isDark,
+      }),
       refs: 1,
     }
-    instances.set(key, entry)
-    mounted = { key, entry }
+    instances.set(targetEl, entry)
+    mounted = { key: targetEl, entry, isOwner: true }
+  })
+
+  watch(() => appStore.isDark, (dark) => {
+    if (mounted?.isOwner && options.value?.darkMode === undefined)
+      mounted.entry.artalk.setDarkMode(dark)
+  })
+
+  watch(locale, (newLocale) => {
+    if (mounted?.isOwner && options.value?.locale === undefined)
+      mounted.entry.artalk.update({ locale: newLocale })
   })
 
   onUnmounted(() => {
@@ -61,6 +83,6 @@ export function useArtalk(options: ComputedRef<ArtalkOptions | undefined>) {
 
 export function useArtalkWithOptions() {
   const addonArtalk = useAddonArtalk()
-  const options = computed(() => addonArtalk.value.options)
+  const options = computed(() => addonArtalk.value?.options)
   useArtalk(options)
 }
