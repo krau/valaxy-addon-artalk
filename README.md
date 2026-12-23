@@ -4,8 +4,8 @@ valaxy-addon-artalk 是 [Artalk](https://artalk.js.org/) 的一个 Valaxy 插件
 
 用户可以使用此插件启用 Artalk 评论系统, 主题开发者可以通过此插件集成对 Artalk 的支持.
 
-- 适配 Valaxy `^1.0.0-rc.0`
-- 基于 Artalk `^2.10.0`, 配置项与 Artalk 保持一致 (仅 `server` 与 `site` 必填)
+- 适配 Valaxy `^1.0.0`
+- 基于 Artalk `^2.11.0`, 配置项与 Artalk 保持一致 (仅 `server` 与 `site` 必填)
 
 当前暂未支持浏览量统计.
 
@@ -31,7 +31,8 @@ export default defineValaxyConfig({
     },
   },
   // 配置插件
-  // Artalk 建议在后端控制前端配置, 因此只需要填写后端地址和对应的站点名称.
+  // Artalk 建议在后端控制前端配置, 因此通常只需填写后端地址和站点名称.
+  // 注意: Artalk >= 2.10 默认本地配置优先, 如需后端配置优先可设置 preferRemoteConf: true.
   addons: [
     addonArtalk({
       server: "https://artalk.backend.com",
@@ -50,15 +51,17 @@ export default defineValaxyConfig({
 
 以 `Yun` 主题为例:
 
-```ts
+```vue
 <!-- YunArtalk -->
 <script lang="ts" setup>
 import * as addonArtalk from 'valaxy-addon-artalk'
 import "valaxy-addon-artalk/client/styles/index.scss";
-import { isEmptyAddon } from 'valaxy'
+import { getAddonModule, isEmptyAddon } from 'valaxy'
 
-if (!isEmptyAddon(addonArtalk))
-    addonArtalk.useArtalkWithOptions()
+if (!isEmptyAddon(addonArtalk)) {
+  const mod = getAddonModule<typeof import('valaxy-addon-artalk')>(addonArtalk)
+  mod.useArtalkWithOptions?.()
+}
 </script>
 
 <template>
